@@ -186,3 +186,76 @@ runTest("HussPlatformDetector ignores scroll-up and previously seen clips", () =
   detector._checkUrlChange();
   assert.deepStrictEqual(triggers, ["youtube:url-change", "youtube:url-change"]);
 });
+
+runTest("HussPlatformDetector triggers on TikTok For You via IntersectionObserver without URL change", () => {
+  const listeners = { window: {}, document: {} };
+  let ioCallback = null;
+  const video1 = {
+    tagName: "VIDEO",
+    currentSrc: "blob:https://www.tiktok.com/v1",
+    getBoundingClientRect: () => ({ left: 400, top: 0, right: 800, bottom: 720, width: 400, height: 720 })
+  };
+  const video2Offscreen = {
+    tagName: "VIDEO",
+    currentSrc: "blob:https://www.tiktok.com/v2",
+    getBoundingClientRect: () => ({ left: 400, top: 680, right: 800, bottom: 1400, width: 400, height: 720 })
+  };
+
+  class MockIO {
+    constructor(cb) { ioCallback = cb; }
+    observe() {}
+    disconnect() {}
+  }
+
+  const sandbox = {
+    window: {
+      location: { href: "https://www.tiktok.com/foryou" },
+      innerWidth: 1280,
+      innerHeight: 720,
+      addEventListener(evt, fn) { listeners.window[evt] = fn; },
+      removeEventListener() {},
+      setInterval() { return 1; },
+      HUSS_CONFIG: require("../shared/config.js")
+    },
+    document: {
+      documentElement: { clientWidth: 1280, clientHeight: 720 },
+      body: {},
+      querySelectorAll() { return [video1, video2Offscreen]; },
+      addEventListener(evt, fn) { listeners.document[evt] = fn; },
+      removeEventListener() {}
+    },
+    IntersectionObserver: MockIO,
+    clearInterval() {},
+    Date,
+    Set,
+    WeakSet
+  };
+  sandbox.window.window = sandbox.window;
+  sandbox.window.document = sandbox.document;
+
+  const detectorCode = fs.readFileSync(path.join(__dirname, "..", "content", "detectors.js"), "utf8");
+  vm.runInNewContext(detectorCode, sandbox);
+
+  const triggers = [];
+  const detector = new sandbox.window.HussPlatformDetector({
+    getSettings: () => mergeSettings(DEFAULT_SETTINGS),
+    onEnterFeed: () => {},
+    onTrigger: (platform, reason) => { triggers.push(`${platform}:${reason}`); }
+  });
+  detector.start();
+
+  // User scrolls down on TikTok For You
+  listeners.window.wheel({ deltaY: 100 });
+  // Play event fires while video2 is still offscreen -> ignored by _onVideoPlay
+  listeners.document.play({ target: video2Offscreen });
+  assert.deepStrictEqual(triggers, []);
+
+  // Smooth scroll finishes and IntersectionObserver sees video2 >= 55% -> triggers!
+  ioCallback([{ target: video2Offscreen, isIntersecting: true, intersectionRatio: 0.85 }]);
+  assert.deepStrictEqual(triggers, ["tiktok:video-visible"]);
+
+  // User scrolls UP back to video1 -> MUST NOT trigger
+  listeners.window.wheel({ deltaY: -100 });
+  ioCallback([{ target: video1, isIntersecting: true, intersectionRatio: 0.9 }]);
+  assert.deepStrictEqual(triggers, ["tiktok:video-visible"]);
+});

@@ -11,9 +11,12 @@
     if (rect.width < 120 || rect.height < 120) return false;
     const vw = window.innerWidth || document.documentElement.clientWidth;
     const vh = window.innerHeight || document.documentElement.clientHeight;
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    return centerX >= 0 && centerX <= vw && centerY >= 0 && centerY <= vh;
+
+    const ix = Math.max(0, Math.min(rect.right, vw) - Math.max(rect.left, 0));
+    const iy = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
+    const visibleArea = ix * iy;
+    const totalArea = rect.width * rect.height;
+    return totalArea > 0 && visibleArea / totalArea >= 0.45;
   }
 
   class HussPlatformDetector {
@@ -37,6 +40,8 @@
 
       this.touchStartY = null;
       this.urlInterval = null;
+      this.intersectionObserver = null;
+      this.mutationObserver = null;
 
       this._onWheel = this._onWheel.bind(this);
       this._onKeyDown = this._onKeyDown.bind(this);
@@ -69,6 +74,7 @@
       document.addEventListener("yt-navigate-finish", this._checkUrlChange);
 
       this.urlInterval = window.setInterval(this._checkUrlChange, 200);
+      this._setupVideoObservers();
 
       const initialPlatform = this._activePlatformForCurrentPage();
       if (initialPlatform && typeof this.onEnterFeed === "function") {
@@ -94,9 +100,58 @@
         clearInterval(this.urlInterval);
         this.urlInterval = null;
       }
+      if (this.intersectionObserver) {
+        this.intersectionObserver.disconnect();
+        this.intersectionObserver = null;
+      }
+      if (this.mutationObserver) {
+        this.mutationObserver.disconnect();
+        this.mutationObserver = null;
+      }
+    }
+
+    _setupVideoObservers() {
+      if (typeof IntersectionObserver !== "function") return;
+
+      this.intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+              this._handleVisibleVideoCandidate(entry.target, "video-visible");
+            }
+          }
+        },
+        { threshold: [0.55] }
+      );
+
+      if (typeof document.querySelectorAll === "function") {
+        for (const video of document.querySelectorAll("video")) {
+          this.intersectionObserver.observe(video);
+        }
+      }
+
+      if (typeof MutationObserver === "function" && document.body) {
+        this.mutationObserver = new MutationObserver((mutations) => {
+          if (!this.intersectionObserver) return;
+          for (const m of mutations) {
+            for (const node of m.addedNodes) {
+              if (!node || node.nodeType !== 1) continue;
+              if (node.tagName === "VIDEO") {
+                this.intersectionObserver.observe(node);
+              } else if (typeof node.querySelectorAll === "function") {
+                for (const v of node.querySelectorAll("video")) {
+                  this.intersectionObserver.observe(v);
+                }
+              }
+            }
+          }
+        });
+        this.mutationObserver.observe(document.body, { childList: true, subtree: true });
+      }
     }
 
     _markVisibleVideosAsSeen() {
+      if (typeof document.querySelectorAll !== "function") return;
       const videos = document.querySelectorAll("video");
       for (const video of videos) {
         if (isElementVisibleInViewport(video)) {
@@ -119,13 +174,13 @@
     _isRecentUpwardScroll(now) {
       return (
         this.lastDirection === "up" &&
-        now - this.lastUpAt <= 1800 &&
+        now - this.lastUpAt <= 2200 &&
         this.lastUpAt >= this.lastDownAt
       );
     }
 
     _onWheel(e) {
-      if (Math.abs(e.deltaY) < 12) return;
+      if (Math.abs(e.deltaY) < 4) return;
 
       if (e.deltaY < 0) {
         this.lastDirection = "up";
@@ -137,7 +192,7 @@
       this.lastDownAt = Date.now();
 
       const settings = this.getSettings();
-      if (settings.triggerMode === "scroll" && e.deltaY >= 20) {
+      if (settings.triggerMode === "scroll" && e.deltaY >= 16) {
         const platform = this._activePlatformForCurrentPage();
         if (platform) {
           this.onTrigger(platform, "scroll-wheel");
@@ -275,8 +330,7 @@
       }
     }
 
-    _onVideoPlay(e) {
-      const video = e.target;
+    _handleVisibleVideoCandidate(video, reason) {
       if (!video || video.tagName !== "VIDEO") return;
 
       const settings = this.getSettings();
@@ -284,10 +338,6 @@
 
       const platform = this._activePlatformForCurrentPage();
       if (!platform) return;
-
-      if (!isElementVisibleInViewport(video)) {
-        return;
-      }
 
       const currentSrc = video.currentSrc || video.src || "";
       const alreadySeen = this._hasSeenVideo(video, currentSrc);
@@ -303,13 +353,22 @@
       }
 
       const latestForwardAt = Math.max(this.lastDownAt, this.lastPointerAt);
-      const interactedForwardRecently = now - latestForwardAt <= 1800;
+      const interactedForwardRecently = now - latestForwardAt <= 3500;
       const notAlreadyHandledByUrl =
         latestForwardAt > this.lastUrlTriggerAt && now - this.lastUrlTriggerAt > 400;
 
       if (interactedForwardRecently && notAlreadyHandledByUrl) {
-        this.onTrigger(platform, "video-switch");
+        this.onTrigger(platform, reason);
       }
+    }
+
+    _onVideoPlay(e) {
+      const video = e.target;
+      if (!video || video.tagName !== "VIDEO") return;
+      if (!isElementVisibleInViewport(video)) {
+        return;
+      }
+      this._handleVisibleVideoCandidate(video, "video-switch");
     }
   }
 
