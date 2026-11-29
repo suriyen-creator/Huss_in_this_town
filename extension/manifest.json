@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "HUSS Scroll Sound",
+  "version": "1.0.0",
+  "description": "Plays the HUSS sound effect with a live combo streak counter when scrolling TikTok, Instagram Reels, Facebook Reels, and YouTube Shorts.",
+  "permissions": [
+    "storage"
+  ],
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "HUSS Scroll Sound",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png",
+      "128": "assets/icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.tiktok.com/*",
+        "*://*.youtube.com/*",
+        "*://*.instagram.com/*",
+        "*://*.facebook.com/*"
+      ],
+      "js": [
+        "shared/config.js",
+        "shared/huss-audio-data.js",
+        "content/audio-engine.js",
+        "content/combo-hud.js",
+        "content/detectors.js",
+        "content/content-main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "huss-scroll-sound@local.extension",
+      "strict_min_version": "109.0"
+    }
+  }
+}

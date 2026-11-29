@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUSS Scroll Sound</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="../assets/icons/icon-48.png" alt="HUSS Icon" class="logo" />
+        <div>
+          <h1 class="title">HUSS Scroll</h1>
+          <p class="subtitle" data-i18n="subtitle"></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="lang-pills" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="both">TH/EN</button>
+          <button type="button" class="lang-btn" data-lang="th">ไทย</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <label class="switch" title="Enable / Disable">
+          <input type="checkbox" id="enabledToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Combo / Streak Stats Card -->
+    <section class="stats-card">
+      <div class="stats-header">
+        <span class="stats-title" data-i18n="streakTitle"></span>
+        <button type="button" id="resetStatsBtn" class="btn-ghost" data-i18n="resetStats"></button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box stat-active">
+          <div class="stat-value" id="currentStreakVal">x0</div>
+          <div class="stat-label" data-i18n="currentStreak"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="bestStreakVal">x0</div>
+          <div class="stat-label" data-i18n="bestStreak"></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="totalCountVal">0</div>
+          <div class="stat-label" data-i18n="totalHuss"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Volume & Test Sound -->
+    <section class="panel">
+      <div class="row-between">
+        <span class="label" data-i18n="volumeLabel"></span>
+        <span class="badge-val" id="volumeVal">85%</span>
+      </div>
+      <div class="volume-row">
+        <input type="range" id="volumeSlider" min="0" max="100" step="1" />
+        <button type="button" id="testIntroBtn" class="btn-ghost" data-i18n="testIntro"></button>
+        <button type="button" id="testSoundBtn" class="btn-primary" data-i18n="testSound"></button>
+      </div>
+    </section>
+
+    <!-- Trigger Mode & Playback Options -->
+    <section class="panel">
+      <div class="field-group">
+        <span class="label" data-i18n="triggerModeLabel"></span>
+        <div class="segmented">
+          <button type="button" class="seg-btn" data-mode="clip" id="modeClipBtn" data-i18n="modeClip"></button>
+          <button type="button" class="seg-btn" data-mode="scroll" id="modeScrollBtn" data-i18n="modeScroll"></button>
+        </div>
+      </div>
+
+      <div class="row-between mt-10">
+        <span class="label-sm" data-i18n="playIntroLabel"></span>
+        <label class="switch switch-sm">
+          <input type="checkbox" id="playIntroToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row-between mt-8">
+        <span class="label-sm" data-i18n="showHudLabel"></span>
+        <label class="switch switch-sm">
+          <input type="checkbox" id="showHudToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row-between mt-8">
+        <span class="label-sm" data-i18n="overlapLabel"></span>
+        <label class="switch switch-sm">
+          <input type="checkbox" id="overlapToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="mt-10">
+        <div class="row-between">
+          <span class="label-sm" data-i18n="cooldownLabel"></span>
+          <span class="badge-val" id="cooldownVal">350ms</span>
+        </div>
+        <input type="range" id="cooldownSlider" min="150" max="1200" step="50" />
+      </div>
+    </section>
+
+    <!-- Platforms -->
+    <section class="panel">
+      <span class="label" data-i18n="platformsLabel"></span>
+      <div class="platforms-grid">
+        <label class="platform-chip">
+          <input type="checkbox" id="platTiktok" data-platform="tiktok" />
+          <span>TikTok</span>
+        </label>
+        <label class="platform-chip">
+          <input type="checkbox" id="platYoutube" data-platform="youtube" />
+          <span>YouTube Shorts</span>
+        </label>
+        <label class="platform-chip">
+          <input type="checkbox" id="platInstagram" data-platform="instagram" />
+          <span>IG Reels</span>
+        </label>
+        <label class="platform-chip">
+          <input type="checkbox" id="platFacebook" data-platform="facebook" />
+          <span>FB Reels</span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/huss-audio-data.js"></script>
+  <script src="../content/audio-engine.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
