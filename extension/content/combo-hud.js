@@ -6,11 +6,13 @@
       this.host = null;
       this.shadow = null;
       this.card = null;
+      this.centerPopEl = null;
       this.badgeEl = null;
       this.countEl = null;
       this.metaEl = null;
       this.barFillEl = null;
       this.hideTimer = null;
+      this.centerHideTimer = null;
       this.barAnim = null;
     }
 
@@ -27,8 +29,7 @@
       host.id = "huss-combo-hud-host";
       host.style.cssText = [
         "position: fixed",
-        "top: 76px",
-        "right: 20px",
+        "inset: 0",
         "z-index: 2147483647",
         "pointer-events: none",
         "user-select: none"
@@ -38,7 +39,52 @@
 
       const style = document.createElement("style");
       style.textContent = `
+        .huss-center-pop {
+          position: fixed;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+          opacity: 0;
+        }
+        .huss-center-pop.active {
+          animation: hussCenterPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .huss-center-text {
+          font-family: Impact, "Arial Black", "Segoe UI", system-ui, sans-serif;
+          font-size: clamp(72px, 13vw, 140px);
+          font-weight: 900;
+          letter-spacing: 5px;
+          line-height: 1;
+          background: linear-gradient(180deg, #fff275 0%, #ff8c2b 48%, #ff2a5f 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 28px rgba(255, 81, 47, 0.75));
+          -webkit-text-stroke: 2px rgba(20, 10, 15, 0.75);
+        }
+        @keyframes hussCenterPop {
+          0% {
+            opacity: 0;
+            transform: scale(0.45) rotate(-5deg);
+          }
+          24% {
+            opacity: 1;
+            transform: scale(1.16) rotate(2deg);
+          }
+          68% {
+            opacity: 1;
+            transform: scale(1.0) rotate(0deg);
+          }
+          100% {
+            opacity: 0;
+            transform: scale(1.14);
+          }
+        }
         .huss-card {
+          position: fixed;
+          top: 76px;
+          right: 20px;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
           background: linear-gradient(135deg, rgba(20, 20, 26, 0.92), rgba(38, 16, 28, 0.94));
           color: #ffffff;
@@ -51,7 +97,6 @@
           opacity: 0;
           transform: translateY(-10px) scale(0.9);
           transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-          position: relative;
           overflow: hidden;
         }
         .huss-card.visible {
@@ -117,6 +162,13 @@
         }
       `;
 
+      const centerPopEl = document.createElement("div");
+      centerPopEl.className = "huss-center-pop";
+      const centerTextEl = document.createElement("div");
+      centerTextEl.className = "huss-center-text";
+      centerTextEl.textContent = "HUSS!";
+      centerPopEl.appendChild(centerTextEl);
+
       const card = document.createElement("div");
       card.className = "huss-card";
 
@@ -151,11 +203,13 @@
       card.appendChild(barEl);
 
       shadow.appendChild(style);
+      shadow.appendChild(centerPopEl);
       shadow.appendChild(card);
       document.body.appendChild(host);
 
       this.host = host;
       this.shadow = shadow;
+      this.centerPopEl = centerPopEl;
       this.card = card;
       this.badgeEl = tierEl;
       this.countEl = countEl;
@@ -182,8 +236,24 @@
       return th ? "🔥 สะสมคอมโบ" : both ? "🔥 COMBO / คอมโบ" : "🔥 HUSS COMBO";
     }
 
+    _triggerCenterPop() {
+      if (!this.centerPopEl) return;
+      this.centerPopEl.classList.remove("active");
+      void this.centerPopEl.offsetWidth;
+      this.centerPopEl.classList.add("active");
+
+      clearTimeout(this.centerHideTimer);
+      this.centerHideTimer = setTimeout(() => {
+        if (this.centerPopEl) {
+          this.centerPopEl.classList.remove("active");
+        }
+      }, 500);
+    }
+
     show(stats, streakTimeoutSec = 12, language = "both") {
       if (!this._ensureMounted()) return;
+
+      this._triggerCenterPop();
 
       const { currentStreak, bestStreak, totalCount } = stats;
       this.badgeEl.textContent = this._getTierLabel(currentStreak, language);
@@ -197,7 +267,7 @@
         this.metaEl.textContent = `Best: x${bestStreak} • รวม: ${totalCount}`;
       }
 
-      // Trigger pop animation
+      // Trigger pop animation on combo card
       this.card.classList.remove("pop");
       void this.card.offsetWidth;
       this.card.classList.add("visible", "pop");
@@ -224,8 +294,12 @@
 
     hide() {
       clearTimeout(this.hideTimer);
+      clearTimeout(this.centerHideTimer);
       if (this.card) {
         this.card.classList.remove("visible");
+      }
+      if (this.centerPopEl) {
+        this.centerPopEl.classList.remove("active");
       }
     }
   }

@@ -75,7 +75,7 @@ I18N = {
 
 
 class TkComboOsd:
-    """Floating top-right Combo HUD toast for Windows / Tkinter."""
+    """Floating top-right Combo HUD toast + 0.5s center HUSS! pop for Windows / Tkinter."""
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -83,8 +83,53 @@ class TkComboOsd:
         self.title_lbl: Optional[tk.Label] = None
         self.body_lbl: Optional[tk.Label] = None
         self.hide_after_id: Optional[str] = None
+        self.center_win: Optional[tk.Toplevel] = None
+        self.center_hide_id: Optional[str] = None
+
+    def show_center_pop(self) -> None:
+        if self.center_win is None or not self.center_win.winfo_exists():
+            cwin = tk.Toplevel(self.root)
+            cwin.overrideredirect(True)
+            cwin.attributes("-topmost", True)
+            trans_bg = "#010101"
+            cwin.configure(bg=trans_bg)
+            try:
+                cwin.attributes("-transparentcolor", trans_bg)
+                cwin.attributes("-disabled", True)
+            except Exception:
+                pass
+            tk.Label(
+                cwin,
+                text="HUSS!",
+                fg="#ffcf4d",
+                bg=trans_bg,
+                font=("Impact", 72, "bold"),
+                padx=20,
+                pady=8,
+            ).pack()
+            self.center_win = cwin
+        else:
+            self.center_win.deiconify()
+
+        self.center_win.update_idletasks()
+        sw = self.root.winfo_screenwidth()
+        sh = self.root.winfo_screenheight()
+        w = self.center_win.winfo_reqwidth()
+        h = self.center_win.winfo_reqheight()
+        x = max(0, (sw - w) // 2)
+        y = max(0, (sh - h) // 2)
+        self.center_win.geometry(f"+{x}+{y}")
+
+        if self.center_hide_id:
+            self.root.after_cancel(self.center_hide_id)
+        self.center_hide_id = self.root.after(500, self.hide_center)
+
+    def hide_center(self) -> None:
+        if self.center_win is not None and self.center_win.winfo_exists():
+            self.center_win.withdraw()
 
     def show(self, title: str, body: str) -> None:
+        self.show_center_pop()
         if self.win is None or not self.win.winfo_exists():
             win = tk.Toplevel(self.root)
             win.overrideredirect(True)
