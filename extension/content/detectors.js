@@ -3,7 +3,21 @@
 
   const DOWN_KEYS = new Set(["ArrowDown", "PageDown", "j", "J"]);
   const UP_KEYS = new Set(["ArrowUp", "PageUp", "k", "K"]);
-  const PREV_BTN_REGEX = /(prev|previous|up|back|ก่อนหน้า|ย้อนกลับ)/i;
+  const PREV_BTN_REGEX = /(prev|previous|up|back|navigation-button-up|ก่อนหน้า|ย้อนกลับ)/i;
+
+  function isUrlPerClipFeed(urlString) {
+    try {
+      const p = new URL(urlString);
+      const path = p.pathname.toLowerCase();
+      return (
+        /^\/shorts\/[^/]+/.test(path) ||
+        /^\/reels?\/[^/]+/.test(path) ||
+        /^\/@[^/]+\/video\/\d+/.test(path)
+      );
+    } catch (_err) {
+      return false;
+    }
+  }
 
   function isElementVisibleInViewport(el) {
     if (!el || typeof el.getBoundingClientRect !== "function") return false;
@@ -260,11 +274,12 @@
 
     _onPointerDown(e) {
       const btn = e.target && typeof e.target.closest === "function"
-        ? e.target.closest("button, [role='button']")
+        ? e.target.closest("button, [role='button'], #navigation-button-up")
         : null;
       if (btn) {
-        const hint = `${btn.getAttribute("aria-label") || ""} ${btn.getAttribute("title") || ""}`;
-        if (PREV_BTN_REGEX.test(hint)) {
+        const upWrap = typeof btn.closest === "function" ? btn.closest("#navigation-button-up") : null;
+        const hint = `${btn.id || ""} ${btn.getAttribute("aria-label") || ""} ${btn.getAttribute("title") || ""}`;
+        if (upWrap || PREV_BTN_REGEX.test(hint)) {
           this.lastDirection = "up";
           this.lastUpAt = Date.now();
           return;
@@ -304,6 +319,8 @@
 
       const now = Date.now();
       if (!isNewUnseenClip || this._isRecentUpwardScroll(now)) {
+        // Record URL transition time so delayed video play/observer does not fire for an already-seen clip
+        this.lastUrlTriggerAt = now;
         return;
       }
 
@@ -344,6 +361,11 @@
       this._markVideoAsSeen(video, currentSrc);
 
       if (alreadySeen) {
+        return;
+      }
+
+      // On URL-per-clip feeds (YouTube Shorts, IG/FB Reels), clip transitions are tracked by URL
+      if (isUrlPerClipFeed(window.location.href)) {
         return;
       }
 

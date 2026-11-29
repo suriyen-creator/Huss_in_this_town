@@ -174,10 +174,17 @@ runTest("HussPlatformDetector ignores scroll-up and previously seen clips", () =
   detector._checkUrlChange();
   assert.deepStrictEqual(triggers, ["youtube:url-change"]);
 
-  // Scroll DOWN back to clip2 (already seen!) -> MUST NOT trigger
+  // Scroll DOWN back to clip2 (already seen!) -> MUST NOT trigger even if video reloads new blob src
   listeners.window.wheel({ deltaY: 120 });
   sandbox.window.location.href = "https://www.youtube.com/shorts/clip2";
   detector._checkUrlChange();
+  listeners.document.play({
+    target: {
+      tagName: "VIDEO",
+      currentSrc: "blob:https://www.youtube.com/new-reloaded-blob",
+      getBoundingClientRect: () => ({ left: 200, top: 0, right: 600, bottom: 720, width: 400, height: 720 })
+    }
+  });
   assert.deepStrictEqual(triggers, ["youtube:url-change"]);
 
   // Scroll DOWN to clip3 (new unseen clip!) -> SHOULD trigger
