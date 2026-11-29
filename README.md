@@ -55,7 +55,7 @@ Huss_in_this_town/
 
 ## 1. 🧩 Browser Extension (`extension/`)
 
-Supports **TikTok**, **YouTube Shorts**, **Instagram Reels**, and **Facebook Reels**.
+Supports **TikTok**, **YouTube Shorts**, **Instagram Reels**, **Facebook Reels**, and **Chess.com** (triggers on every move/puzzle progression).
 
 ### Installation
 

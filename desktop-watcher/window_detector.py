@@ -106,6 +106,8 @@ def classify_window(win_class: str, win_title: str) -> Tuple[str, str]:
         return "shorts", "instagram"
     if "facebook" in title and ("reel" in title or "reels" in title):
         return "shorts", "facebook"
+    if "chess.com" in title:
+        return "chess", "chess.com"
 
     # 2. Vibe coding: terminals, IDEs, and AI coding web apps
     for term in TERMINAL_CLASSES:

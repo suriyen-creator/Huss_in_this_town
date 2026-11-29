@@ -312,6 +312,13 @@ class FrameAnalyzer:
 
             return FrameEvent(False, "", diff_ratio)
 
+        if mode == "chess":
+            # A chess piece move updates ~1.2%+ of the window area without requiring a full-screen jump
+            if diff_ratio >= 0.012 and not in_cooldown:
+                self.last_trigger_ts = now
+                return FrameEvent(True, "chess-move", diff_ratio)
+            return FrameEvent(False, "", diff_ratio)
+
         if mode == "vibe":
             # 1. Screen scroll / tab switch / large output jump
             if vibe_on_screen_jump and diff_ratio >= max(0.14, sensitivity * 0.85) and not in_cooldown:

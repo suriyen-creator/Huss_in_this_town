@@ -266,3 +266,70 @@ runTest("HussPlatformDetector triggers on TikTok For You via IntersectionObserve
   ioCallback([{ target: video1, isIntersecting: true, intersectionRatio: 0.9 }]);
   assert.deepStrictEqual(triggers, ["tiktok:video-visible"]);
 });
+
+runTest("detectShortFormPlatform recognizes Chess.com and excludes login/settings", () => {
+  assert.strictEqual(detectShortFormPlatform("https://www.chess.com/play/online"), "chess");
+  assert.strictEqual(detectShortFormPlatform("https://www.chess.com/puzzles/rated"), "chess");
+  assert.strictEqual(detectShortFormPlatform("https://www.chess.com/login"), null);
+  assert.strictEqual(detectShortFormPlatform("https://www.chess.com/settings"), null);
+});
+
+runTest("HussPlatformDetector triggers on Chess.com move signature change and ignores ArrowLeft backstep", () => {
+  const listeners = { window: {}, document: {} };
+  let moveSig = "hl:square-52,square-54|sel:e4|cnt:1";
+
+  const sandbox = {
+    window: {
+      location: { href: "https://www.chess.com/play/online" },
+      innerWidth: 1280,
+      innerHeight: 720,
+      addEventListener(evt, fn) { listeners.window[evt] = fn; },
+      removeEventListener() {},
+      setInterval() { return 1; },
+      HUSS_CONFIG: require("../shared/config.js")
+    },
+    document: {
+      documentElement: { clientWidth: 1280, clientHeight: 720 },
+      body: {},
+      querySelectorAll(sel) {
+        if (sel.includes(".highlight")) return [{ className: moveSig.split("|")[0] }];
+        if (sel.includes(".node")) return new Array(Number(moveSig.split("cnt:")[1]));
+        return [];
+      },
+      querySelector() { return { textContent: moveSig.split("|")[1] }; },
+      addEventListener(evt, fn) { listeners.document[evt] = fn; },
+      removeEventListener() {}
+    },
+    clearInterval() {},
+    Date,
+    Set,
+    WeakSet
+  };
+  sandbox.window.window = sandbox.window;
+  sandbox.window.document = sandbox.document;
+
+  const detectorCode = fs.readFileSync(path.join(__dirname, "..", "content", "detectors.js"), "utf8");
+  vm.runInNewContext(detectorCode, sandbox);
+
+  const triggers = [];
+  const detector = new sandbox.window.HussPlatformDetector({
+    getSettings: () => mergeSettings(DEFAULT_SETTINGS),
+    onEnterFeed: () => {},
+    onTrigger: (platform, reason) => { triggers.push(`${platform}:${reason}`); }
+  });
+  detector.start();
+  // Seed initial board signature
+  detector._evaluateChessMove();
+  assert.deepStrictEqual(triggers, []);
+
+  // Opponent or player makes a move -> board signature changes -> SHOULD trigger
+  moveSig = "hl:square-57,square-55|sel:e5|cnt:2";
+  detector._evaluateChessMove();
+  assert.deepStrictEqual(triggers, ["chess:chess-move"]);
+
+  // Stepping back with ArrowLeft -> MUST NOT trigger
+  listeners.window.keydown({ key: "ArrowLeft" });
+  moveSig = "hl:square-52,square-54|sel:e4|cnt:1";
+  detector._evaluateChessMove();
+  assert.deepStrictEqual(triggers, ["chess:chess-move"]);
+});

@@ -88,6 +88,8 @@ class HussDesktopWatcher:
             return cfg.watch_shorts
         if category == "vibe":
             return cfg.watch_vibe_coding
+        if category == "chess":
+            return cfg.watch_chess
         return cfg.watch_all_windows
 
     def _trigger_huss(self, category: str, reason: str, cfg: WatcherSettings) -> None:

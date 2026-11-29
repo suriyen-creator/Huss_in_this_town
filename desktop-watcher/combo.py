@@ -38,7 +38,7 @@ def show_combo_notification(
     language: str = "both",
 ) -> None:
     tier = get_tier_label(stats.current_streak, language)
-    tag = "🎬 Shorts" if category == "shorts" else "💻 Vibe Coding" if category == "vibe" else "🖥️ Screen"
+    tag = "🎬 Shorts" if category == "shorts" else "♟️ Chess.com" if category == "chess" else "💻 Vibe Coding" if category == "vibe" else "🖥️ Screen"
     title = f"{tier} x{stats.current_streak}"
 
     if language == "th":

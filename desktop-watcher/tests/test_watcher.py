@@ -25,6 +25,7 @@ class TestDesktopWatcher(unittest.TestCase):
         self.assertEqual(classify_window("brave-browser", "Instagram Reels"), ("shorts", "instagram"))
         self.assertEqual(classify_window("firefox", "Watch Facebook Reels"), ("shorts", "facebook"))
         self.assertEqual(classify_window("scrcpy", "SM-S918B"), ("shorts", "scrcpy"))
+        self.assertEqual(classify_window("brave-browser", "Play Chess Online - Chess.com"), ("chess", "chess.com"))
 
         self.assertEqual(classify_window("Code", "main.py - Huss_ext - Visual Studio Code")[0], "vibe")
         self.assertEqual(classify_window("Code.exe", "app.py - Visual Studio Code"), ("vibe", "code"))
@@ -132,6 +133,23 @@ class TestDesktopWatcher(unittest.TestCase):
         self.assertEqual((st.current_streak, st.shorts_count, st.vibe_count), (2, 1, 1))
         st = compute_next_stats(st, "vibe", now_ts=130.0, streak_timeout_sec=10)
         self.assertEqual((st.current_streak, st.best_streak, st.total_count), (1, 2, 3))
+
+    def test_chess_frame_analyzer(self):
+        analyzer = FrameAnalyzer()
+        board = np.zeros((40, 40, 3), dtype=np.uint8)
+        analyzer.analyze(board, mode="chess", now_ts=1.0)
+
+        # Tiny cursor jitter -> ignored
+        tiny = board.copy()
+        tiny[0, 0, :] = 200
+        self.assertFalse(analyzer.analyze(tiny, mode="chess", now_ts=1.3).triggered)
+
+        # Piece move changing ~4% of board -> triggers chess-move
+        moved = tiny.copy()
+        moved[8:16, 8:16, :] = 240
+        evt = analyzer.analyze(moved, mode="chess", now_ts=2.0)
+        self.assertTrue(evt.triggered)
+        self.assertEqual(evt.reason, "chess-move")
 
 
 if __name__ == "__main__":

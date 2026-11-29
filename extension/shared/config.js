@@ -15,7 +15,8 @@
       tiktok: true,
       youtube: true,
       instagram: true,
-      facebook: true
+      facebook: true,
+      chess: true
     }
   };
 
@@ -74,6 +75,13 @@
         return "facebook";
       }
       return null;
+    }
+
+    if (host === "chess.com" || host.endsWith(".chess.com")) {
+      if (path.startsWith("/login") || path.startsWith("/register") || path.startsWith("/settings")) {
+        return null;
+      }
+      return "chess";
     }
 
     return null;

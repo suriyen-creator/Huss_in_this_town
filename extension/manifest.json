@@ -28,7 +28,8 @@
         "*://*.tiktok.com/*",
         "*://*.youtube.com/*",
         "*://*.instagram.com/*",
-        "*://*.facebook.com/*"
+        "*://*.facebook.com/*",
+        "*://*.chess.com/*"
       ],
       "js": [
         "shared/config.js",

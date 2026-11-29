@@ -25,6 +25,7 @@ class WatcherSettings:
     overlap_audio: bool = False
     watch_shorts: bool = True
     watch_vibe_coding: bool = True
+    watch_chess: bool = True
     watch_all_windows: bool = False
     vibe_on_screen_jump: bool = True
     vibe_on_ai_finish: bool = True

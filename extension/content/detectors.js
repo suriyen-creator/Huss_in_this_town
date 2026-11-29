@@ -56,6 +56,10 @@
       this.urlInterval = null;
       this.intersectionObserver = null;
       this.mutationObserver = null;
+      this.chessObserver = null;
+      this.chessCheckTimer = null;
+      this.lastChessSignature = null;
+      this.lastChessBackAt = 0;
 
       this._onWheel = this._onWheel.bind(this);
       this._onKeyDown = this._onKeyDown.bind(this);
@@ -89,6 +93,7 @@
 
       this.urlInterval = window.setInterval(this._checkUrlChange, 200);
       this._setupVideoObservers();
+      this._setupChessObserver();
 
       const initialPlatform = this._activePlatformForCurrentPage();
       if (initialPlatform && typeof this.onEnterFeed === "function") {
@@ -122,6 +127,85 @@
         this.mutationObserver.disconnect();
         this.mutationObserver = null;
       }
+      if (this.chessObserver) {
+        this.chessObserver.disconnect();
+        this.chessObserver = null;
+      }
+      if (this.chessCheckTimer) {
+        clearTimeout(this.chessCheckTimer);
+        this.chessCheckTimer = null;
+      }
+    }
+
+    _getChessBoardSignature() {
+      if (typeof document.querySelectorAll !== "function") return null;
+
+      const highlights = Array.from(
+        document.querySelectorAll("wc-chess-board .highlight, chess-board .highlight, .board .highlight")
+      )
+        .map((el) => el.className || "")
+        .sort()
+        .join(",");
+
+      const selectedMove = document.querySelector(
+        "wc-simple-move-list .selected, .move-list .selected, .vertical-move-list .selected, [data-cy='move-list'] .selected"
+      );
+      const selectedText = selectedMove ? (selectedMove.textContent || "").trim() : "";
+
+      const moveCount = document.querySelectorAll(
+        "wc-simple-move-list .node, .move-list .node, .vertical-move-list .node"
+      ).length;
+
+      if (!highlights && !selectedText && moveCount === 0) {
+        return null;
+      }
+      return `hl:${highlights}|sel:${selectedText}|cnt:${moveCount}`;
+    }
+
+    _evaluateChessMove() {
+      const settings = this.getSettings();
+      if (!settings.enabled || settings.triggerMode !== "clip") return;
+
+      const platform = this._activePlatformForCurrentPage();
+      if (platform !== "chess") return;
+
+      const sig = this._getChessBoardSignature();
+      if (!sig) return;
+
+      if (this.lastChessSignature === null) {
+        this.lastChessSignature = sig;
+        return;
+      }
+
+      if (sig === this.lastChessSignature) return;
+      this.lastChessSignature = sig;
+
+      if (Date.now() - this.lastChessBackAt <= 500) {
+        return;
+      }
+
+      this.onTrigger("chess", "chess-move");
+    }
+
+    _setupChessObserver() {
+      if (root.HUSS_CONFIG.detectShortFormPlatform(window.location.href) !== "chess") return;
+      if (typeof MutationObserver !== "function" || !document.body) return;
+
+      this.lastChessSignature = this._getChessBoardSignature();
+
+      this.chessObserver = new MutationObserver(() => {
+        clearTimeout(this.chessCheckTimer);
+        this.chessCheckTimer = setTimeout(() => {
+          this._evaluateChessMove();
+        }, 70);
+      });
+
+      this.chessObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "style"]
+      });
     }
 
     _setupVideoObservers() {
@@ -217,6 +301,11 @@
     _onKeyDown(e) {
       const target = e.target;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+
+      if (e.key === "ArrowLeft" || e.key === "Home") {
+        this.lastChessBackAt = Date.now();
         return;
       }
 
