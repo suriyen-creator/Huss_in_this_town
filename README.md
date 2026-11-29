@@ -1,15 +1,25 @@
 # 🔥 HUSS In This Town
 
-> **Cross-Platform Browser Extension & Desktop Screen Watcher that plays the `HUSS` sound effect with a live Combo Streak HUD while scrolling short-form videos or Vibe Coding.**
+**English** | [ภาษาไทย](README.th.md)
+
+> **Cross-Platform Browser Extension & Desktop Screen Watcher that plays the `HUSS` sound effect with a `0.5s` center-screen `HUSS!` pop and live Combo Streak HUD while scrolling short-form videos or Vibe Coding.**
+
+---
+
+## 🎬 Demo
+
+| Demo 1 | Demo 2 |
+| :---: | :---: |
+| ![HUSS Demo 1](screenshot/2026-11-29%2016-18-25.gif) | ![HUSS Demo 2](screenshot/2026-11-29%2016-35-36.gif) |
 
 ---
 
 ## ✨ Highlights
 
 - **Audio Sequence:** Plays **`in_this_town.mp3`** when entering a feed or coding context, then cycles **`Huss1` → `Huss2` → `Huss3`** on every new clip or trigger.
+- **0.5s Center Pop + Live Combo Streak HUD:** Pops a bold **`HUSS!`** splash in the center of the screen for `0.5s` alongside a live combo counter (`COMBO`, `STREAK`, `MEGA`, `ULTRA`, `GODLIKE`).
 - **Stop & Replay (CSP-Safe):** Cuts the previous sound immediately when scrolling fast (with an optional overlap toggle). Browser audio is pre-decoded in memory via Web Audio API—zero network requests and immune to strict site CSPs.
 - **Anti-Repeat & Scroll-Up Filtering:** Scrolling up or revisiting a previously watched clip does **not** re-trigger audio or inflate your combo streak.
-- **Live Combo Streak HUD:** Tracks your active streak, best streak, and total count with tiered ranks (`COMBO`, `STREAK`, `MEGA`, `ULTRA`, `GODLIKE`).
 - **Dual Setup:**
   1. **[`extension/`](extension/)** — Manifest V3 browser extension for **Brave / Chrome / Edge** and **Firefox** (`TH/EN`, `ไทย`, `EN` popup UI).
   2. **[`desktop-watcher/`](desktop-watcher/)** — Cross-platform **Windows 10/11** & **Linux (Wayland/Hyprland)** screen & **Vibe Coding** watcher.
@@ -30,13 +40,14 @@ Huss_in_this_town/
 ├── desktop-watcher/           # Desktop Screen & Vibe Coding Watcher (Windows + Linux)
 │   ├── watcher.py             # Core loop & CLI (--cli)
 │   ├── gui.py                 # GTK4 control panel (Linux)
-│   ├── gui_tk.py              # Tkinter dark UI + floating Combo OSD (Windows)
+│   ├── gui_tk.py              # Tkinter dark UI + floating Combo & 0.5s HUSS! OSD (Windows)
 │   ├── window_detector.py     # Win32 ctypes (Windows) + hyprctl (Linux)
 │   ├── screen_capture.py      # GDI BitBlt / mss (Windows) + grim (Linux)
 │   ├── audio.py               # Native winmm MCI (Windows) + ffplay/mpv/paplay (Linux)
 │   ├── workspace_watcher.py   # Optional file-save watcher for Vibe Coding
 │   ├── run.bat                # Windows launcher
 │   └── run.sh                 # Linux launcher
+├── screenshot/                # Demo GIF recordings
 └── Huss_sound/                # Original MP3 assets (in_this_town, Huss1, Huss2, Huss3)
 ```
 
@@ -81,9 +92,9 @@ Works outside the browser or without extensions—including **scrcpy** phone mir
    ```powershell
    pip install -r desktop-watcher\requirements.txt
    ```
-3. Double-click `desktop-watcher\run.bat` to open the **Tkinter Dark GUI** and floating **Combo OSD**, or run via terminal:
+3. Double-click `desktop-watcher\run.bat` to open the **Tkinter Dark GUI** and floating **Combo + 0.5s HUSS! OSD**, or run via terminal:
    ```powershell
-   # Launch GUI + floating top-right Combo OSD
+   # Launch GUI + floating Combo OSD
    .\desktop-watcher\run.bat
 
    # Or run headless CLI with Vibe Coding file-save watcher
